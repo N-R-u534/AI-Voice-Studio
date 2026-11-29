@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nirala Voice Studio</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#09090b;color:#f4f4f5;font:15px system-ui,Arial}
+main{max-width:1100px;margin:auto;padding:18px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #27272a;padding-bottom:15px}
+h1{font-size:24px;margin:0}.muted{color:#a1a1aa;font-size:13px}.pill{background:#27272a;padding:7px 12px;border-radius:20px;font-size:12px}
+nav{display:flex;gap:8px;margin:18px 0;flex-wrap:wrap}button,select,input,textarea{font:inherit}
+button{border:0;border-radius:10px;padding:11px 14px;background:#27272a;color:#fff;cursor:pointer}button.primary{background:#fff;color:#09090b;font-weight:700}
+button.active{background:#fff;color:#09090b}.panel{background:#18181b;border:1px solid #303036;border-radius:16px;padding:18px}
+.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}.field{margin:12px 0}.field label{display:block;color:#a1a1aa;font-size:12px;margin-bottom:6px}
+textarea,input,select{width:100%;background:#09090b;color:#fff;border:1px solid #3f3f46;border-radius:9px;padding:11px}
+textarea{height:280px;resize:vertical}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+.range{width:100%;accent-color:white}.voice{display:flex;justify-content:space-between;padding:12px;background:#09090b;border:1px solid #3f3f46;border-radius:10px;margin:7px 0}
+.voice small{color:#a1a1aa}.hidden{display:none!important}.status{margin-top:12px;color:#a1a1aa;font-size:13px;white-space:pre-wrap}
+audio{width:100%;margin-top:12px}.danger{color:#fca5a5}.good{color:#86efac}.tabs button{padding:9px 13px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}main{padding:12px}textarea{height:220px}}
+</style>
+</head>
+<body><main>
+<header class="top"><div><h1>Nirala Voice Studio</h1><div class="muted">Real AI text-to-speech • Hindi & English • MP3</div></div><span class="pill">AI STUDIO</span></header>
+<nav class="tabs"><button class="active" onclick="tab('studio',this)">Studio</button><button onclick="tab('lab',this)">Voice Lab</button><button onclick="tab('history',this)">History</button><button onclick="tab('settings',this)">Settings</button></nav>
+<section id="studio">
+<div class="grid">
+<div class="panel">
+<div class="row"><strong>Script</strong><span id="wc" class="muted" style="text-align:right">0 words</span></div>
+<div class="field"><textarea id="script" placeholder="अपनी Hindi या English script यहां paste करें..."></textarea></div>
+<div class="muted">Long scripts are split into smaller API requests. Usage depends on your ElevenLabs credits.</div>
+<div class="row" style="margin-top:12px"><button onclick="sample()">Load Hindi sample</button><button onclick="clearScript()">Clear</button></div>
+<hr style="border-color:#303036;margin:18px 0">
+<strong>Audio Player</strong><div class="status" id="status">Ready</div><audio id="player" controls class="hidden"></audio>
+<div class="row"><button class="primary" onclick="generate()">Generate AI Voice</button><button onclick="downloadAudio()">Download MP3</button></div>
+</div>
+<div class="panel">
+<strong>Voice Settings</strong>
+<div class="field"><label>Language preference</label><select id="language"><option value="all">All available voices</option><option value="hi">Hindi / Indian</option><option value="en">English</option></select></div>
+<div class="field"><label>Voice</label><select id="voice"><option value="">Connect API and load voices</option></select></div>
+<div class="field"><label>Model</label><select id="model"><option value="eleven_multilingual_v2">Multilingual v2 (Hindi / English)</option><option value="eleven_flash_v2_5">Flash v2.5 (faster)</option></select></div>
+<div class="field"><label>Stability: <span id="sv">50%</span></label><input class="range" id="stability" type="range" min="0" max="100" value="50" oninput="sv.textContent=this.value+'%'"></div>
+<div class="field"><label>Similarity: <span id="simv">75%</span></label><input class="range" id="similarity" type="range" min="0" max="100" value="75" oninput="simv.textContent=this.value+'%'"></div>
+<div class="field"><label>Speed: <span id="speedv">1.0x</span></label><input class="range" id="speed" type="range" min=".7" max="1.2" step=".05" value="1" oninput="speedv.textContent=this.value+'x'"></div>
+<div class="field"><label>Style: <span id="stylev">0%</span></label><input class="range" id="style" type="range" min="0" max="100" value="0" oninput="stylev.textContent=this.value+'%'"></div>
+<button onclick="loadVoices()">Refresh Voices</button>
+</div></div></section>
+<section id="lab" class="hidden"><div class="panel">
+<h2>Voice Lab — Instant Voice Clone</h2><p class="muted">Only clone your own voice or a voice for which you have explicit permission. Requires an eligible ElevenLabs plan; Free plan does not include Instant Voice Cloning.</p>
+<div class="field"><label>Voice name</label><input id="cloneName" placeholder="My Hindi Voice"></div>
+<div class="field"><label>Audio sample (MP3, WAV, M4A; max 10 MB)</label><input id="cloneFile" type="file" accept="audio/*"></div>
+<button class="primary" onclick="cloneVoice()">Create Voice Clone</button><div id="cloneStatus" class="status"></div>
+</div></section>
+<section id="history" class="hidden"><div class="panel"><h2>Generation History</h2><div id="historyList" class="status">No generations yet.</div></div></section>
+<section id="settings" class="hidden"><div class="panel"><h2>Connection Settings</h2>
+<p class="muted">Enter your deployed backend URL. Do not put your ElevenLabs API key in this app.</p>
+<div class="field"><label>Backend URL</label><input id="apiBase" placeholder="https://your-service.onrender.com"></div>
+<button class="primary" onclick="saveApi()">Save & Test Connection</button><div id="connection" class="status"></div>
+</div></section>
+</main>
+<script>
+let apiBase=localStorage.getItem('nirala_api')||'';
+let audioUrl=null, historyItems=JSON.parse(localStorage.getItem('nirala_history')||'[]'), voiceData=[];
+const $=id=>document.getElementById(id);
+function tab(id,btn){['studio','lab','history','settings'].forEach(x=>$(x).classList.toggle('hidden',x!==id));document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(id==='history')renderHistory();}
+function status(t,good=false){$('status').textContent=t;$('status').className='status '+(good?'good':'');}
+function saveApi(){apiBase=$('apiBase').value.trim().replace(/\/+$/,'');localStorage.setItem('nirala_api',apiBase);testConnection();}
+async function testConnection(){if(!apiBase){$('connection').textContent='Enter backend URL first.';return;}try{let r=await fetch(apiBase+'/health');let d=await r.json();$('connection').textContent=r.ok?('Connected: '+d.service+' | API key configured: '+d.api_key_configured):'Connection failed';if(r.ok)loadVoices();}catch(e){$('connection').textContent='Connection error: '+e.message;}}
+async function loadVoices(){if(!apiBase){status('Set backend URL in Settings first.');return;}try{status('Loading available voices...');let r=await fetch(apiBase+'/api/voices');let d=await r.json();if(!r.ok)throw Error(d.detail||'Could not load voices');voiceData=d.voices||[];let sel=$('voice');sel.innerHTML='';voiceData.forEach(v=>{let o=document.createElement('option');o.value=v.voice_id;o.textContent=(v.name||'Voice')+' — '+(v.category||'voice');sel.appendChild(o)});if(!voiceData.length)sel.innerHTML='<option value="">No voices available in this account</option>';status('Loaded '+voiceData.length+' voices.',true);}catch(e){status(e.message);}}
+$('language').addEventListener('change',()=>{let val=$('language').value;let sel=$('voice');[...sel.options].forEach(o=>{let v=voiceData.find(x=>x.voice_id===o.value);let labels=JSON.stringify(v?.labels||{}).toLowerCase();o.hidden=val==='hi'?!/(hindi|indian|hi-in)/.test(labels):val==='en'?!/(english|en-us|en-gb|en-in)/.test(labels):false;});});
+$('script').addEventListener('input',()=>{$('wc').textContent=$('script').value.trim()?$('script').value.trim().split(/\s+/).length+' words':'0 words';});
+function sample(){$('script').value='नमस्कार! आप सुन रहे हैं निराला वॉयस स्टूडियो। आज की बड़ी खबरों में आपका स्वागत है। हम आपके लिए देश और दुनिया की महत्वपूर्ण खबरें सरल भाषा में लेकर आए हैं।';$('script').dispatchEvent(new Event('input'));}
+function clearScript(){$('script').value='';$('script').dispatchEvent(new Event('input'));}
+async function generate(){let text=$('script').value.trim(),voice_id=$('voice').value;if(!text)return status('पहले script लिखें या paste करें।');if(!apiBase)return status('पहले Settings में backend URL जोड़ें।');if(!voice_id)return status('पहले एक voice चुनें।');
+$('player').classList.add('hidden');status('Generating real ElevenLabs audio...');try{let payload={text,voice_id,model_id:$('model').value,stability:+$('stability').value/100,similarity_boost:+$('similarity').value/100,speed:+$('speed').value,style:+$('style').value/100};let endpoint=text.length>4500?'/api/tts/long':'/api/tts';let r=await fetch(apiBase+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok){let e=await r.json().catch(()=>({}));throw Error(e.detail||'Generation failed');}let blob=await r.blob();if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(blob);$('player').src=audioUrl;$('player').classList.remove('hidden');$('player').play().catch(()=>{});status('Audio generated successfully. Ready to play or download.',true);historyItems.unshift({date:new Date().toLocaleString(),words:text.split(/\s+/).length,voice:$('voice').selectedOptions[0]?.textContent||voice_id});historyItems=historyItems.slice(0,30);localStorage.setItem('nirala_history',JSON.stringify(historyItems));}catch(e){status('Error: '+e.message);}}
+function downloadAudio(){if(!audioUrl)return status('Generate audio first.');let a=document.createElement('a');a.href=audioUrl;a.download='nirala-voice-studio.mp3';a.click();}
+async function cloneVoice(){let f=$('cloneFile').files[0],name=$('cloneName').value.trim();if(!apiBase)return $('cloneStatus').textContent='Set backend URL in Settings first.';if(!name||!f)return $('cloneStatus').textContent='Enter a name and choose an audio sample.';if(f.size>10*1024*1024)return $('cloneStatus').textContent='File exceeds 10 MB.';let fd=new FormData();fd.append('name',name);fd.append('audio',f);$('cloneStatus').textContent='Uploading sample to ElevenLabs...';try{let r=await fetch(apiBase+'/api/clone',{method:'POST',body:fd});let d=await r.json();if(!r.ok)throw Error(d.detail||'Clone failed');$('cloneStatus').textContent='Voice clone created. Voice ID: '+d.voice_id;loadVoices();}catch(e){$('cloneStatus').textContent='Error: '+e.message;}}
+function renderHistory(){$('historyList').innerHTML=historyItems.length?historyItems.map(h=>`${h.date} • ${h.words} words • ${h.voice}`).join('\\n'):'No generations yet.';}
+$('apiBase').value=apiBase;if(apiBase)testConnection();
+</script></body></html>
