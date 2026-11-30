@@ -10,3 +10,8 @@ keystore-base64.txt
 __pycache__/
 *.pyc
 MainActivity_before_smart_download.kt
+
+MainActivity_before_offline.kt
+index_before_offline.html
+MainActivity_before_wav.kt
+index_before_offline_integration.html

@@ -20,9 +20,17 @@ audio{width:100%;margin-top:12px}.danger{color:#fca5a5}.good{color:#86efac}.tabs
 </style>
 </head>
 <body><main>
-<header class="top"><div><h1>Nirala Voice Studio</h1><div class="muted">Real AI text-to-speech • Hindi & English • MP3</div></div><span class="pill">AI STUDIO</span></header>
+<header class="top"><div><h1>Nirala Voice Studio</h1><div class="muted">Free Android Offline + Optional ElevenLabs • Hindi & English</div></div><span class="pill">AI STUDIO</span></header>
 <nav class="tabs"><button class="active" onclick="tab('studio',this)">Studio</button><button onclick="tab('lab',this)">Voice Lab</button><button onclick="tab('history',this)">History</button><button onclick="tab('settings',this)">Settings</button></nav>
 <section id="studio">
+<div class="field panel">
+<strong>Select Voice Engine</strong>
+<select id="engineMode" onchange="changeEngineMode()">
+<option value="offline" selected>Free Android Offline — No Credits</option>
+<option value="elevenlabs">ElevenLabs Online — Uses API Credits</option>
+</select>
+<div id="engineHint" class="status good">Free Offline selected. No internet or ElevenLabs credits required.</div>
+</div>
 <div class="grid">
 <div class="panel">
 <div class="row"><strong>Script</strong><span id="wc" class="muted" style="text-align:right">0 words</span></div>
@@ -39,18 +47,18 @@ audio{width:100%;margin-top:12px}.danger{color:#fca5a5}.good{color:#86efac}.tabs
 <div class="row" style="margin-top:12px"><button onclick="sample()">Load Hindi sample</button><button onclick="clearScript()">Clear</button></div>
 <hr style="border-color:#303036;margin:18px 0">
 <strong>Audio Player</strong><div class="status" id="status">Ready</div><audio id="player" controls class="hidden"></audio>
-<div class="row"><button class="primary" onclick="generate()">Generate AI Voice</button><button onclick="downloadAudio()">Download MP3</button></div>
+<div class="row"><button class="primary" onclick="generate()">Generate Audio</button><button id="downloadBtn" onclick="downloadAudio()">Download WAV</button></div>
 </div>
 <div class="panel">
 <strong>Voice Settings</strong>
 <div class="field"><label>Language preference</label><select id="language"><option value="all">All available voices</option><option value="hi">Hindi / Indian</option><option value="en">English</option></select></div>
-<div class="field"><label>Voice</label><select id="voice"><option value="">Connect API and load voices</option></select></div>
+<div id="onlineVoiceControls"><div class="field"><label>Voice</label><select id="voice"><option value="">Connect API and load voices</option></select></div>
 <div class="field"><label>Model</label><select id="model"><option value="eleven_flash_v2_5" selected>Flash v2.5 (faster, lower API cost)</option><option value="eleven_multilingual_v2">Multilingual v2 (Hindi / English)</option></select></div>
 <div class="field"><label>Stability: <span id="sv">50%</span></label><input class="range" id="stability" type="range" min="0" max="100" value="50" oninput="sv.textContent=this.value+'%'"></div>
 <div class="field"><label>Similarity: <span id="simv">75%</span></label><input class="range" id="similarity" type="range" min="0" max="100" value="75" oninput="simv.textContent=this.value+'%'"></div>
 <div class="field"><label>Speed: <span id="speedv">1.0x</span></label><input class="range" id="speed" type="range" min=".7" max="1.2" step=".05" value="1" oninput="speedv.textContent=this.value+'x'"></div>
 <div class="field"><label>Style: <span id="stylev">0%</span></label><input class="range" id="style" type="range" min="0" max="100" value="0" oninput="stylev.textContent=this.value+'%'"></div>
-<button onclick="loadVoices()">Refresh Voices</button>
+<div class="field"><label>Pitch: <span id="pitchv">1.0x</span></label><input class="range" id="pitch" type="range" min=".5" max="2" step=".05" value="1" oninput="pitchv.textContent=this.value+'x'"></div><button onclick="loadVoices()">Refresh Voices</button></div>
 </div></div></section>
 <section id="lab" class="hidden"><div class="panel">
 <h2>Voice Lab — Instant Voice Clone</h2><p class="muted">Only clone your own voice or a voice for which you have explicit permission. Requires an eligible ElevenLabs plan; Free plan does not include Instant Voice Cloning.</p>
@@ -64,8 +72,8 @@ audio{width:100%;margin-top:12px}.danger{color:#fca5a5}.good{color:#86efac}.tabs
 <div id="historyList" class="status">No generations yet.</div>
 </div>
 <div class="panel">
-<h2>MP3 Download History</h2>
-<p class="muted">Your saved MP3 files, date, time and file size.</p>
+<h2>Audio Download History</h2>
+<p class="muted">Your saved audio files, date, time and file size.</p>
 <button onclick="clearDownloadHistory()">Clear Download History</button>
 <div id="downloadHistoryList" class="status">No downloads yet.</div>
 </div>
@@ -82,7 +90,36 @@ let audioUrl=null, historyItems=JSON.parse(localStorage.getItem('nirala_history'
 const $=id=>document.getElementById(id);
 function tab(id,btn){['studio','lab','history','settings'].forEach(x=>$(x).classList.toggle('hidden',x!==id));document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(id==='history')renderHistory();}
 function status(t,good=false){$('status').textContent=t;$('status').className='status '+(good?'good':(/quota|error|insufficient/i.test(t)?'danger':''));}
-function saveApi(){apiBase=$('apiBase').value.trim().replace(/\/+$/,'');localStorage.setItem('nirala_api',apiBase);testConnection();}
+function saveApi(){
+ apiBase=$('apiBase').value.trim().replace(/\/+$/,'');
+ localStorage.setItem('nirala_api',apiBase);
+ if($('engineMode').value==='elevenlabs') testConnection();
+ else status('Backend URL saved. Offline mode does not use the API.',true);
+}
+
+let lastEngineMode='offline';
+function changeEngineMode(){
+ const currentEngineMode=$('engineMode').value;
+ const offline=currentEngineMode==='offline';
+ if(currentEngineMode!==lastEngineMode){
+  $('player').pause();
+  $('player').removeAttribute('src');
+  $('player').load();
+  $('player').classList.add('hidden');
+  if(audioUrl && audioUrl.startsWith('blob:'))URL.revokeObjectURL(audioUrl);
+  audioUrl=null;
+  offlineGeneratedFileName=null;
+  status('Engine changed. Generate new audio to continue.');
+ }
+ lastEngineMode=currentEngineMode;
+ $('onlineVoiceControls').classList.toggle('hidden',offline);
+ $('downloadBtn').textContent=offline?'Download WAV':'Download MP3';
+ $('engineHint').textContent=offline
+  ?'Free Offline selected. No internet or ElevenLabs credits required.'
+  :'ElevenLabs Online selected. Generation uses API credits.';
+ $('engineHint').className=offline?'status good':'status';
+ updateEstimator();
+}
 async function testConnection(){if(!apiBase){$('connection').textContent='Enter backend URL first.';return;}try{let r=await fetch(apiBase+'/health');let d=await r.json();$('connection').textContent=r.ok?('Connected: '+d.service+' | API key configured: '+d.api_key_configured):'Connection failed';if(r.ok){loadVoices();refreshUsage();}}catch(e){$('connection').textContent='Connection error: '+e.message;}}
 async function refreshUsage(){
   if(!apiBase)return;
@@ -108,6 +145,13 @@ function updateEstimator(){
   let words=text.trim()?text.trim().split(/\s+/).length:0;
   $('wc').textContent=words+' words';
   $('charCount').textContent=chars.toLocaleString()+' characters';
+
+  if($('engineMode') && $('engineMode').value==='offline'){
+    $('estimate').textContent='Free Offline — 0 ElevenLabs credits';
+    $('quotaInfo').textContent='Offline mode: No internet or API credits required.';
+    $('quotaInfo').className='status good';
+    return;
+  }
 
   let model=$('model').value;
   let low,high;
@@ -136,21 +180,137 @@ $('script').addEventListener('input',updateEstimator);
 $('model').addEventListener('change',updateEstimator);
 function sample(){$('script').value='नमस्कार! आप सुन रहे हैं निराला वॉयस स्टूडियो। आज की बड़ी खबरों में आपका स्वागत है। हम आपके लिए देश और दुनिया की महत्वपूर्ण खबरें सरल भाषा में लेकर आए हैं।';$('script').dispatchEvent(new Event('input'));}
 function clearScript(){$('script').value='';$('script').dispatchEvent(new Event('input'));}
-async function generate(){let text=$('script').value.trim(),voice_id=$('voice').value;if(!text)return status('पहले script लिखें या paste करें।');if(!apiBase)return status('पहले Settings में backend URL जोड़ें।');if(!voice_id)return status('पहले एक voice चुनें।');
-updateEstimator();
-if(usageData && usageData.character_limit>0 &&
-   Math.ceil(text.length)>usageData.remaining_characters){
-  if(!confirm('Your text may exceed the remaining subscription character allowance. Continue anyway?'))return;
+let offlineGeneratedFileName=null;
+let androidTtsReady=false;
+
+window.onTtsReady=function(ready){
+ androidTtsReady=!!ready;
+ if($('engineMode').value==='offline'){
+  $('engineHint').textContent=androidTtsReady
+   ?'Free Offline ready. No internet or API credits required.'
+   :'Android Text-to-Speech is initializing. Please wait.';
+ }
+};
+
+window.onOfflineTtsResult=function(success,fileUrl,fileName,error){
+ if(!success){
+  status(error||'Offline speech generation failed');
+  return;
+ }
+ offlineGeneratedFileName=fileName;
+ audioUrl=fileUrl;
+ $('player').src=fileUrl;
+ $('player').classList.remove('hidden');
+ $('player').play().catch(()=>{});
+ status('Free Offline WAV generated successfully.',true);
+
+ const text=$('script').value.trim();
+ historyItems.unshift({
+  date:new Date().toLocaleString(),
+  words:text.split(/\s+/).length,
+  voice:'Android Offline — '+(fileName||'WAV')
+ });
+ historyItems=historyItems.slice(0,30);
+ localStorage.setItem('nirala_history',JSON.stringify(historyItems));
+};
+
+function clearGeneratedAudio(){
+ $('player').pause();
+ $('player').removeAttribute('src');
+ $('player').load();
+ $('player').classList.add('hidden');
+ if(audioUrl && audioUrl.startsWith('blob:'))URL.revokeObjectURL(audioUrl);
+ audioUrl=null;
+ offlineGeneratedFileName=null;
 }
-$('player').classList.add('hidden');status('Generating real ElevenLabs audio...');try{let payload={text,voice_id,model_id:$('model').value,stability:+$('stability').value/100,similarity_boost:+$('similarity').value/100,speed:+$('speed').value,style:+$('style').value/100};let endpoint=text.length>4500?'/api/tts/long':'/api/tts';let r=await fetch(apiBase+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok){let e=await r.json().catch(()=>({}));throw Error(e.detail||'Generation failed');}let blob=await r.blob();if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(blob);$('player').src=audioUrl;$('player').classList.remove('hidden');$('player').play().catch(()=>{});status('Audio generated successfully. Ready to play or download.',true);refreshUsage();historyItems.unshift({date:new Date().toLocaleString(),words:text.split(/\s+/).length,voice:$('voice').selectedOptions[0]?.textContent||voice_id});historyItems=historyItems.slice(0,30);localStorage.setItem('nirala_history',JSON.stringify(historyItems));}catch(e){status('Error: '+e.message);refreshUsage();}}
-function makeFileName(){
+async function generate(){
+ let text=$('script').value.trim();
+ if(!text)return status('पहले script लिखें या paste करें।');
+
+ if($('engineMode').value==='offline'){
+  if(!window.AndroidTTS)return status('Android Offline TTS bridge उपलब्ध नहीं है।');
+  if(!androidTtsReady && !AndroidTTS.isReady())
+   return status('Android TTS तैयार हो रहा है। कुछ सेकंड बाद कोशिश करें।');
+
+  let language=$('language').value;
+  if(language==='all')
+   language=/[\u0900-\u097F]/.test(text)?'hi':'en';
+
+  clearGeneratedAudio();
+  status('Generating free Offline WAV...');
+  try{
+   let result=AndroidTTS.synthesize(
+    text,language,+$('speed').value,+$('pitch').value
+   );
+   if(result && result.startsWith('ERROR:'))
+    status(result);
+   else
+    status('Offline WAV generation started. Please wait...');
+  }catch(e){
+   status('Offline TTS error: '+e.message);
+  }
+  return;
+ }
+
+ let voice_id=$('voice').value;
+ if(!apiBase)return status('पहले Settings में backend URL जोड़ें।');
+ if(!voice_id)return status('पहले एक voice चुनें।');
+
+ updateEstimator();
+ if(usageData && usageData.character_limit>0 &&
+    Math.ceil(text.length)>usageData.remaining_characters){
+  if(!confirm('Your text may exceed the remaining subscription character allowance. Continue anyway?'))return;
+ }
+
+ clearGeneratedAudio();
+ status('Generating real ElevenLabs audio...');
+ try{
+  let payload={
+   text,voice_id,model_id:$('model').value,
+   stability:+$('stability').value/100,
+   similarity_boost:+$('similarity').value/100,
+   speed:+$('speed').value,
+   style:+$('style').value/100
+  };
+  let endpoint=text.length>4500?'/api/tts/long':'/api/tts';
+  let r=await fetch(apiBase+endpoint,{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify(payload)
+  });
+  if(!r.ok){
+   let e=await r.json().catch(()=>({}));
+   throw Error(e.detail||'Generation failed');
+  }
+  let blob=await r.blob();
+  if(audioUrl && audioUrl.startsWith('blob:'))URL.revokeObjectURL(audioUrl);
+  audioUrl=URL.createObjectURL(blob);
+  offlineGeneratedFileName=null;
+  $('player').src=audioUrl;
+  $('player').classList.remove('hidden');
+  $('player').play().catch(()=>{});
+  status('Audio generated successfully. Ready to play or download.',true);
+  refreshUsage();
+  historyItems.unshift({
+   date:new Date().toLocaleString(),
+   words:text.split(/\s+/).length,
+   voice:$('voice').selectedOptions[0]?.textContent||voice_id
+  });
+  historyItems=historyItems.slice(0,30);
+  localStorage.setItem('nirala_history',JSON.stringify(historyItems));
+ }catch(e){
+  status('Error: '+e.message);
+  refreshUsage();
+ }
+}
+function makeFileName(extension='mp3'){
  const raw=$('script').value.trim().split('\n')[0].split(/[.!?।]/)[0];
  let title=raw.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,32);
  if(!title)title='Nirala_Audio';
  const d=new Date();
  const day=String(d.getDate()).padStart(2,'0');
  const month=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
- return `${title}_${day}_${month}_${d.getFullYear()}.mp3`;
+ return `${title}_${day}_${month}_${d.getFullYear()}.${extension}`;
 }
 function formatBytes(n){
  if(n<1024)return n+' B';
@@ -164,11 +324,33 @@ function addDownloadRecord(name,size){
  renderDownloadHistory();
 }
 async function downloadAudio(){
+ if($('engineMode').value==='offline'){
+  if(!offlineGeneratedFileName)
+   return status('पहले Offline WAV generate करें।');
+  if(!window.AndroidTTS || !AndroidTTS.saveOfflineAudio)
+   return status('Offline WAV save सुविधा उपलब्ध नहीं है.');
+
+  try{
+   status('Saving Offline WAV...');
+   const result=JSON.parse(
+    AndroidTTS.saveOfflineAudio(
+     offlineGeneratedFileName,makeFileName('wav')
+    )
+   );
+   if(result.error)throw Error(result.error);
+   addDownloadRecord(result.name,result.size);
+   status('WAV saved: '+result.name,true);
+  }catch(e){
+   status('WAV download error: '+e.message);
+  }
+  return;
+ }
+
  if(!audioUrl)return status('Generate audio first.');
  try{
   status('Preparing MP3 download...');
   const blob=await(await fetch(audioUrl)).blob();
-  const requestedName=makeFileName();
+  const requestedName=makeFileName('mp3');
   if(!window.AndroidDownload){
    const url=URL.createObjectURL(blob);
    const a=document.createElement('a');
@@ -184,10 +366,13 @@ async function downloadAudio(){
    reader.readAsDataURL(blob);
   });
   const savedName=AndroidDownload.saveAudio(base64,requestedName);
-  if(!savedName||savedName.startsWith('ERROR:'))throw Error(savedName||'Download failed');
+  if(!savedName||savedName.startsWith('ERROR:'))
+   throw Error(savedName||'Download failed');
   addDownloadRecord(savedName,blob.size);
-  status('MP3 saved: '+savedName,true);
- }catch(e){status('Download error: '+e.message);}
+  status('Audio saved: '+savedName,true);
+ }catch(e){
+  status('Download error: '+e.message);
+ }
 }
 async function downloadAgain(name){
  if(!window.AndroidDownload||typeof AndroidDownload.downloadSaved!=='function')
@@ -201,7 +386,7 @@ async function downloadAgain(name){
  }catch(e){status('Download Again error: '+e.message);}
 }
 function clearDownloadHistory(){
- if(!confirm('Clear download history? Saved MP3 files will not be deleted.'))return;
+ if(!confirm('Clear download history? Saved audio files will not be deleted.'))return;
  downloadItems=[];
  localStorage.removeItem('nirala_downloads');
  renderDownloadHistory();
@@ -228,5 +413,5 @@ function renderHistory(){
  $('historyList').innerHTML=historyItems.length?historyItems.map(h=>`${h.date} • ${h.words} words • ${h.voice}`).join('\\n'):'No generations yet.';
  renderDownloadHistory();
 }
-$('apiBase').value=apiBase;updateEstimator();if(apiBase)testConnection();
+$('apiBase').value=apiBase;changeEngineMode();
 </script></body></html>
