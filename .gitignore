@@ -9,3 +9,4 @@ keystore-base64.txt
 *_backup.kt
 __pycache__/
 *.pyc
+MainActivity_before_smart_download.kt

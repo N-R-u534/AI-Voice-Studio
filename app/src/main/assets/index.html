@@ -58,7 +58,18 @@ audio{width:100%;margin-top:12px}.danger{color:#fca5a5}.good{color:#86efac}.tabs
 <div class="field"><label>Audio sample (MP3, WAV, M4A; max 10 MB)</label><input id="cloneFile" type="file" accept="audio/*"></div>
 <button class="primary" onclick="cloneVoice()">Create Voice Clone</button><div id="cloneStatus" class="status"></div>
 </div></section>
-<section id="history" class="hidden"><div class="panel"><h2>Generation History</h2><div id="historyList" class="status">No generations yet.</div></div></section>
+<section id="history" class="hidden">
+<div class="panel">
+<h2>Generation History</h2>
+<div id="historyList" class="status">No generations yet.</div>
+</div>
+<div class="panel">
+<h2>MP3 Download History</h2>
+<p class="muted">Your saved MP3 files, date, time and file size.</p>
+<button onclick="clearDownloadHistory()">Clear Download History</button>
+<div id="downloadHistoryList" class="status">No downloads yet.</div>
+</div>
+</section>
 <section id="settings" class="hidden"><div class="panel"><h2>Connection Settings</h2>
 <p class="muted">Enter your deployed backend URL. Do not put your ElevenLabs API key in this app.</p>
 <div class="field"><label>Backend URL</label><input id="apiBase" placeholder="https://your-service.onrender.com"></div>
@@ -67,7 +78,7 @@ audio{width:100%;margin-top:12px}.danger{color:#fca5a5}.good{color:#86efac}.tabs
 </main>
 <script>
 let apiBase=localStorage.getItem('nirala_api')||'';
-let audioUrl=null, historyItems=JSON.parse(localStorage.getItem('nirala_history')||'[]'), voiceData=[], usageData=null;
+let audioUrl=null, historyItems=JSON.parse(localStorage.getItem('nirala_history')||'[]'), downloadItems=JSON.parse(localStorage.getItem('nirala_downloads')||'[]'), voiceData=[], usageData=null;
 const $=id=>document.getElementById(id);
 function tab(id,btn){['studio','lab','history','settings'].forEach(x=>$(x).classList.toggle('hidden',x!==id));document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(id==='history')renderHistory();}
 function status(t,good=false){$('status').textContent=t;$('status').className='status '+(good?'good':(/quota|error|insufficient/i.test(t)?'danger':''));}
@@ -132,8 +143,90 @@ if(usageData && usageData.character_limit>0 &&
   if(!confirm('Your text may exceed the remaining subscription character allowance. Continue anyway?'))return;
 }
 $('player').classList.add('hidden');status('Generating real ElevenLabs audio...');try{let payload={text,voice_id,model_id:$('model').value,stability:+$('stability').value/100,similarity_boost:+$('similarity').value/100,speed:+$('speed').value,style:+$('style').value/100};let endpoint=text.length>4500?'/api/tts/long':'/api/tts';let r=await fetch(apiBase+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok){let e=await r.json().catch(()=>({}));throw Error(e.detail||'Generation failed');}let blob=await r.blob();if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(blob);$('player').src=audioUrl;$('player').classList.remove('hidden');$('player').play().catch(()=>{});status('Audio generated successfully. Ready to play or download.',true);refreshUsage();historyItems.unshift({date:new Date().toLocaleString(),words:text.split(/\s+/).length,voice:$('voice').selectedOptions[0]?.textContent||voice_id});historyItems=historyItems.slice(0,30);localStorage.setItem('nirala_history',JSON.stringify(historyItems));}catch(e){status('Error: '+e.message);refreshUsage();}}
-async function downloadAudio(){if(!audioUrl)return status('Generate audio first.');if(!window.AndroidDownload){let a=document.createElement('a');a.href=audioUrl;a.download='nirala-voice-studio.mp3';a.click();return;}try{status('Preparing MP3 download...');const blob=await(await fetch(audioUrl)).blob();const reader=new FileReader();reader.onloadend=()=>{const base64=String(reader.result).split(',')[1];AndroidDownload.saveAudio(base64,'nirala-voice-studio.mp3');status('MP3 download requested. Check Downloads folder.',true);};reader.onerror=()=>status('Could not read generated audio.');reader.readAsDataURL(blob);}catch(e){status('Download error: '+e.message);}}
+function makeFileName(){
+ const raw=$('script').value.trim().split('\n')[0].split(/[.!?।]/)[0];
+ let title=raw.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,32);
+ if(!title)title='Nirala_Audio';
+ const d=new Date();
+ const day=String(d.getDate()).padStart(2,'0');
+ const month=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+ return `${title}_${day}_${month}_${d.getFullYear()}.mp3`;
+}
+function formatBytes(n){
+ if(n<1024)return n+' B';
+ if(n<1048576)return (n/1024).toFixed(1)+' KB';
+ return (n/1048576).toFixed(2)+' MB';
+}
+function addDownloadRecord(name,size){
+ downloadItems.unshift({name,date:new Date().toLocaleString(),size});
+ downloadItems=downloadItems.slice(0,50);
+ localStorage.setItem('nirala_downloads',JSON.stringify(downloadItems));
+ renderDownloadHistory();
+}
+async function downloadAudio(){
+ if(!audioUrl)return status('Generate audio first.');
+ try{
+  status('Preparing MP3 download...');
+  const blob=await(await fetch(audioUrl)).blob();
+  const requestedName=makeFileName();
+  if(!window.AndroidDownload){
+   const url=URL.createObjectURL(blob);
+   const a=document.createElement('a');
+   a.href=url;a.download=requestedName;a.click();
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
+   addDownloadRecord(requestedName,blob.size);
+   return status('MP3 download started: '+requestedName,true);
+  }
+  const base64=await new Promise((resolve,reject)=>{
+   const reader=new FileReader();
+   reader.onload=()=>resolve(String(reader.result).split(',')[1]);
+   reader.onerror=()=>reject(Error('Could not read generated audio.'));
+   reader.readAsDataURL(blob);
+  });
+  const savedName=AndroidDownload.saveAudio(base64,requestedName);
+  if(!savedName||savedName.startsWith('ERROR:'))throw Error(savedName||'Download failed');
+  addDownloadRecord(savedName,blob.size);
+  status('MP3 saved: '+savedName,true);
+ }catch(e){status('Download error: '+e.message);}
+}
+async function downloadAgain(name){
+ if(!window.AndroidDownload||typeof AndroidDownload.downloadSaved!=='function')
+  return status('Download Again is available in the Android app.');
+ try{
+  const savedName=AndroidDownload.downloadSaved(name);
+  if(!savedName||savedName.startsWith('ERROR:'))throw Error(savedName||'Download failed');
+  const item=downloadItems.find(x=>x.name===name);
+  addDownloadRecord(savedName,item?.size||0);
+  status('Downloaded again: '+savedName,true);
+ }catch(e){status('Download Again error: '+e.message);}
+}
+function clearDownloadHistory(){
+ if(!confirm('Clear download history? Saved MP3 files will not be deleted.'))return;
+ downloadItems=[];
+ localStorage.removeItem('nirala_downloads');
+ renderDownloadHistory();
+}
+function renderDownloadHistory(){
+ const box=$('downloadHistoryList');
+ box.textContent='';
+ if(!downloadItems.length){box.textContent='No downloads yet.';return;}
+ downloadItems.forEach(item=>{
+  const entry=document.createElement('div');
+  entry.className='status';
+  entry.style.whiteSpace='normal';
+  const details=document.createElement('div');
+  details.textContent=item.name+' • '+item.date+' • '+formatBytes(item.size||0);
+  const btn=document.createElement('button');
+  btn.textContent='Download Again';
+  btn.addEventListener('click',()=>downloadAgain(item.name));
+  entry.append(details,btn);
+  box.appendChild(entry);
+ });
+}
 async function cloneVoice(){let f=$('cloneFile').files[0],name=$('cloneName').value.trim();if(!apiBase)return $('cloneStatus').textContent='Set backend URL in Settings first.';if(!name||!f)return $('cloneStatus').textContent='Enter a name and choose an audio sample.';if(f.size>10*1024*1024)return $('cloneStatus').textContent='File exceeds 10 MB.';let fd=new FormData();fd.append('name',name);fd.append('audio',f);$('cloneStatus').textContent='Uploading sample to ElevenLabs...';try{let r=await fetch(apiBase+'/api/clone',{method:'POST',body:fd});let d=await r.json();if(!r.ok)throw Error(d.detail||'Clone failed');$('cloneStatus').textContent='Voice clone created. Voice ID: '+d.voice_id;loadVoices();}catch(e){$('cloneStatus').textContent='Error: '+e.message;}}
-function renderHistory(){$('historyList').innerHTML=historyItems.length?historyItems.map(h=>`${h.date} • ${h.words} words • ${h.voice}`).join('\\n'):'No generations yet.';}
+function renderHistory(){
+ $('historyList').innerHTML=historyItems.length?historyItems.map(h=>`${h.date} • ${h.words} words • ${h.voice}`).join('\\n'):'No generations yet.';
+ renderDownloadHistory();
+}
 $('apiBase').value=apiBase;updateEstimator();if(apiBase)testConnection();
 </script></body></html>
