@@ -27,7 +27,15 @@ audio{width:100%;margin-top:12px}.danger{color:#fca5a5}.good{color:#86efac}.tabs
 <div class="panel">
 <div class="row"><strong>Script</strong><span id="wc" class="muted" style="text-align:right">0 words</span></div>
 <div class="field"><textarea id="script" placeholder="अपनी Hindi या English script यहां paste करें..."></textarea></div>
-<div class="muted">Long scripts are split into smaller API requests. Usage depends on your ElevenLabs credits.</div>
+<div class="muted">Long scripts are split into smaller API requests. Usage depends on your ElevenLabs plan.</div>
+<div class="field" style="background:#09090b;border:1px solid #3f3f46;border-radius:10px;padding:12px">
+  <div class="row">
+    <strong id="charCount">0 characters</strong>
+    <strong id="estimate">Estimated credits: 0</strong>
+  </div>
+  <div id="quotaInfo" class="status">Account quota: not checked</div>
+  <div class="muted">Estimates are approximate, not a guaranteed live credit balance.</div>
+</div>
 <div class="row" style="margin-top:12px"><button onclick="sample()">Load Hindi sample</button><button onclick="clearScript()">Clear</button></div>
 <hr style="border-color:#303036;margin:18px 0">
 <strong>Audio Player</strong><div class="status" id="status">Ready</div><audio id="player" controls class="hidden"></audio>
@@ -37,7 +45,7 @@ audio{width:100%;margin-top:12px}.danger{color:#fca5a5}.good{color:#86efac}.tabs
 <strong>Voice Settings</strong>
 <div class="field"><label>Language preference</label><select id="language"><option value="all">All available voices</option><option value="hi">Hindi / Indian</option><option value="en">English</option></select></div>
 <div class="field"><label>Voice</label><select id="voice"><option value="">Connect API and load voices</option></select></div>
-<div class="field"><label>Model</label><select id="model"><option value="eleven_multilingual_v2">Multilingual v2 (Hindi / English)</option><option value="eleven_flash_v2_5">Flash v2.5 (faster)</option></select></div>
+<div class="field"><label>Model</label><select id="model"><option value="eleven_flash_v2_5" selected>Flash v2.5 (faster, lower API cost)</option><option value="eleven_multilingual_v2">Multilingual v2 (Hindi / English)</option></select></div>
 <div class="field"><label>Stability: <span id="sv">50%</span></label><input class="range" id="stability" type="range" min="0" max="100" value="50" oninput="sv.textContent=this.value+'%'"></div>
 <div class="field"><label>Similarity: <span id="simv">75%</span></label><input class="range" id="similarity" type="range" min="0" max="100" value="75" oninput="simv.textContent=this.value+'%'"></div>
 <div class="field"><label>Speed: <span id="speedv">1.0x</span></label><input class="range" id="speed" type="range" min=".7" max="1.2" step=".05" value="1" oninput="speedv.textContent=this.value+'x'"></div>
@@ -59,21 +67,73 @@ audio{width:100%;margin-top:12px}.danger{color:#fca5a5}.good{color:#86efac}.tabs
 </main>
 <script>
 let apiBase=localStorage.getItem('nirala_api')||'';
-let audioUrl=null, historyItems=JSON.parse(localStorage.getItem('nirala_history')||'[]'), voiceData=[];
+let audioUrl=null, historyItems=JSON.parse(localStorage.getItem('nirala_history')||'[]'), voiceData=[], usageData=null;
 const $=id=>document.getElementById(id);
 function tab(id,btn){['studio','lab','history','settings'].forEach(x=>$(x).classList.toggle('hidden',x!==id));document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(id==='history')renderHistory();}
-function status(t,good=false){$('status').textContent=t;$('status').className='status '+(good?'good':'');}
+function status(t,good=false){$('status').textContent=t;$('status').className='status '+(good?'good':(/quota|error|insufficient/i.test(t)?'danger':''));}
 function saveApi(){apiBase=$('apiBase').value.trim().replace(/\/+$/,'');localStorage.setItem('nirala_api',apiBase);testConnection();}
-async function testConnection(){if(!apiBase){$('connection').textContent='Enter backend URL first.';return;}try{let r=await fetch(apiBase+'/health');let d=await r.json();$('connection').textContent=r.ok?('Connected: '+d.service+' | API key configured: '+d.api_key_configured):'Connection failed';if(r.ok)loadVoices();}catch(e){$('connection').textContent='Connection error: '+e.message;}}
+async function testConnection(){if(!apiBase){$('connection').textContent='Enter backend URL first.';return;}try{let r=await fetch(apiBase+'/health');let d=await r.json();$('connection').textContent=r.ok?('Connected: '+d.service+' | API key configured: '+d.api_key_configured):'Connection failed';if(r.ok){loadVoices();refreshUsage();}}catch(e){$('connection').textContent='Connection error: '+e.message;}}
+async function refreshUsage(){
+  if(!apiBase)return;
+  try{
+    let r=await fetch(apiBase+'/api/usage');
+    let d=await r.json();
+    if(!r.ok)throw Error(d.detail||'Usage check failed');
+    usageData=d;
+    $('quotaInfo').textContent='Plan: '+d.tier+
+      ' | Subscription characters remaining: '+
+      Number(d.remaining_characters).toLocaleString();
+    updateEstimator();
+  }catch(e){
+    usageData=null;
+    $('quotaInfo').textContent='Quota status unavailable: '+e.message;
+  }
+}
 async function loadVoices(){if(!apiBase){status('Set backend URL in Settings first.');return;}try{status('Loading available voices...');let r=await fetch(apiBase+'/api/voices');let d=await r.json();if(!r.ok)throw Error(d.detail||'Could not load voices');voiceData=d.voices||[];let sel=$('voice');sel.innerHTML='';voiceData.forEach(v=>{let o=document.createElement('option');o.value=v.voice_id;o.textContent=(v.name||'Voice')+' — '+(v.category||'voice');sel.appendChild(o)});if(!voiceData.length)sel.innerHTML='<option value="">No voices available in this account</option>';status('Loaded '+voiceData.length+' voices.',true);}catch(e){status(e.message);}}
 $('language').addEventListener('change',()=>{let val=$('language').value;let sel=$('voice');[...sel.options].forEach(o=>{let v=voiceData.find(x=>x.voice_id===o.value);let labels=JSON.stringify(v?.labels||{}).toLowerCase();o.hidden=val==='hi'?!/(hindi|indian|hi-in)/.test(labels):val==='en'?!/(english|en-us|en-gb|en-in)/.test(labels):false;});});
-$('script').addEventListener('input',()=>{$('wc').textContent=$('script').value.trim()?$('script').value.trim().split(/\s+/).length+' words':'0 words';});
+function updateEstimator(){
+  let text=$('script').value;
+  let chars=text.length;
+  let words=text.trim()?text.trim().split(/\s+/).length:0;
+  $('wc').textContent=words+' words';
+  $('charCount').textContent=chars.toLocaleString()+' characters';
+
+  let model=$('model').value;
+  let low,high;
+  if(model==='eleven_flash_v2_5'){
+    low=Math.ceil(chars*0.5);
+    high=Math.ceil(chars*1.0);
+  }else{
+    low=chars;
+    high=chars;
+  }
+
+  $('estimate').textContent='Estimated credits: '+
+    (low===high?low.toLocaleString():
+    low.toLocaleString()+'–'+high.toLocaleString());
+
+  if(usageData && usageData.character_limit>0 &&
+     high>usageData.remaining_characters){
+    $('quotaInfo').textContent=
+      'Warning: This text may exceed your remaining subscription character allowance. Actual credit balance may differ.';
+    $('quotaInfo').className='status danger';
+  }else if(usageData){
+    $('quotaInfo').className='status good';
+  }
+}
+$('script').addEventListener('input',updateEstimator);
+$('model').addEventListener('change',updateEstimator);
 function sample(){$('script').value='नमस्कार! आप सुन रहे हैं निराला वॉयस स्टूडियो। आज की बड़ी खबरों में आपका स्वागत है। हम आपके लिए देश और दुनिया की महत्वपूर्ण खबरें सरल भाषा में लेकर आए हैं।';$('script').dispatchEvent(new Event('input'));}
 function clearScript(){$('script').value='';$('script').dispatchEvent(new Event('input'));}
 async function generate(){let text=$('script').value.trim(),voice_id=$('voice').value;if(!text)return status('पहले script लिखें या paste करें।');if(!apiBase)return status('पहले Settings में backend URL जोड़ें।');if(!voice_id)return status('पहले एक voice चुनें।');
-$('player').classList.add('hidden');status('Generating real ElevenLabs audio...');try{let payload={text,voice_id,model_id:$('model').value,stability:+$('stability').value/100,similarity_boost:+$('similarity').value/100,speed:+$('speed').value,style:+$('style').value/100};let endpoint=text.length>4500?'/api/tts/long':'/api/tts';let r=await fetch(apiBase+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok){let e=await r.json().catch(()=>({}));throw Error(e.detail||'Generation failed');}let blob=await r.blob();if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(blob);$('player').src=audioUrl;$('player').classList.remove('hidden');$('player').play().catch(()=>{});status('Audio generated successfully. Ready to play or download.',true);historyItems.unshift({date:new Date().toLocaleString(),words:text.split(/\s+/).length,voice:$('voice').selectedOptions[0]?.textContent||voice_id});historyItems=historyItems.slice(0,30);localStorage.setItem('nirala_history',JSON.stringify(historyItems));}catch(e){status('Error: '+e.message);}}
+updateEstimator();
+if(usageData && usageData.character_limit>0 &&
+   Math.ceil(text.length)>usageData.remaining_characters){
+  if(!confirm('Your text may exceed the remaining subscription character allowance. Continue anyway?'))return;
+}
+$('player').classList.add('hidden');status('Generating real ElevenLabs audio...');try{let payload={text,voice_id,model_id:$('model').value,stability:+$('stability').value/100,similarity_boost:+$('similarity').value/100,speed:+$('speed').value,style:+$('style').value/100};let endpoint=text.length>4500?'/api/tts/long':'/api/tts';let r=await fetch(apiBase+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok){let e=await r.json().catch(()=>({}));throw Error(e.detail||'Generation failed');}let blob=await r.blob();if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(blob);$('player').src=audioUrl;$('player').classList.remove('hidden');$('player').play().catch(()=>{});status('Audio generated successfully. Ready to play or download.',true);refreshUsage();historyItems.unshift({date:new Date().toLocaleString(),words:text.split(/\s+/).length,voice:$('voice').selectedOptions[0]?.textContent||voice_id});historyItems=historyItems.slice(0,30);localStorage.setItem('nirala_history',JSON.stringify(historyItems));}catch(e){status('Error: '+e.message);refreshUsage();}}
 async function downloadAudio(){if(!audioUrl)return status('Generate audio first.');if(!window.AndroidDownload){let a=document.createElement('a');a.href=audioUrl;a.download='nirala-voice-studio.mp3';a.click();return;}try{status('Preparing MP3 download...');const blob=await(await fetch(audioUrl)).blob();const reader=new FileReader();reader.onloadend=()=>{const base64=String(reader.result).split(',')[1];AndroidDownload.saveAudio(base64,'nirala-voice-studio.mp3');status('MP3 download requested. Check Downloads folder.',true);};reader.onerror=()=>status('Could not read generated audio.');reader.readAsDataURL(blob);}catch(e){status('Download error: '+e.message);}}
 async function cloneVoice(){let f=$('cloneFile').files[0],name=$('cloneName').value.trim();if(!apiBase)return $('cloneStatus').textContent='Set backend URL in Settings first.';if(!name||!f)return $('cloneStatus').textContent='Enter a name and choose an audio sample.';if(f.size>10*1024*1024)return $('cloneStatus').textContent='File exceeds 10 MB.';let fd=new FormData();fd.append('name',name);fd.append('audio',f);$('cloneStatus').textContent='Uploading sample to ElevenLabs...';try{let r=await fetch(apiBase+'/api/clone',{method:'POST',body:fd});let d=await r.json();if(!r.ok)throw Error(d.detail||'Clone failed');$('cloneStatus').textContent='Voice clone created. Voice ID: '+d.voice_id;loadVoices();}catch(e){$('cloneStatus').textContent='Error: '+e.message;}}
 function renderHistory(){$('historyList').innerHTML=historyItems.length?historyItems.map(h=>`${h.date} • ${h.words} words • ${h.voice}`).join('\\n'):'No generations yet.';}
-$('apiBase').value=apiBase;if(apiBase)testConnection();
+$('apiBase').value=apiBase;updateEstimator();if(apiBase)testConnection();
 </script></body></html>

@@ -1,1 +1,11 @@
 nirala-release.jks
+
+keystore-base64.txt
+*.jks
+
+# Local backups
+*.backup
+*_backup.*
+*_backup.kt
+__pycache__/
+*.pyc
