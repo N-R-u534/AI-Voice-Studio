@@ -4,19 +4,150 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nirala Voice Studio</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#09090b;color:#f4f4f5;font:15px system-ui,Arial}
-main{max-width:1100px;margin:auto;padding:18px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #27272a;padding-bottom:15px}
-h1{font-size:24px;margin:0}.muted{color:#a1a1aa;font-size:13px}.pill{background:#27272a;padding:7px 12px;border-radius:20px;font-size:12px}
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,Arial}
+main{max-width:1100px;margin:auto;padding:18px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:15px}
+h1{font-size:24px;margin:0}.muted{color:var(--muted);font-size:13px}.pill{background:var(--surface2);padding:7px 12px;border-radius:20px;font-size:12px}
 nav{display:flex;gap:8px;margin:18px 0;flex-wrap:wrap}button,select,input,textarea{font:inherit}
-button{border:0;border-radius:10px;padding:11px 14px;background:#27272a;color:#fff;cursor:pointer}button.primary{background:#fff;color:#09090b;font-weight:700}
-button.active{background:#fff;color:#09090b}.panel{background:#18181b;border:1px solid #303036;border-radius:16px;padding:18px}
-.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}.field{margin:12px 0}.field label{display:block;color:#a1a1aa;font-size:12px;margin-bottom:6px}
-textarea,input,select{width:100%;background:#09090b;color:#fff;border:1px solid #3f3f46;border-radius:9px;padding:11px}
+button{border:0;border-radius:10px;padding:11px 14px;background:var(--surface2);color:var(--text);cursor:pointer}button.primary{background:var(--accent);color:var(--accentText);font-weight:700}
+button.active{background:var(--accent);color:var(--accentText)}.panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px}
+.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}.field{margin:12px 0}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+textarea,input,select{width:100%;background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:11px}
 textarea{height:280px;resize:vertical}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
-.range{width:100%;accent-color:white}.voice{display:flex;justify-content:space-between;padding:12px;background:#09090b;border:1px solid #3f3f46;border-radius:10px;margin:7px 0}
-.voice small{color:#a1a1aa}.hidden{display:none!important}.status{margin-top:12px;color:#a1a1aa;font-size:13px;white-space:pre-wrap}
-audio{width:100%;margin-top:12px}.danger{color:#fca5a5}.good{color:#86efac}.tabs button{padding:9px 13px}
+.range{width:100%;accent-color:var(--accent)}.voice{display:flex;justify-content:space-between;padding:12px;background:var(--input);border:1px solid var(--border);border-radius:10px;margin:7px 0}
+.voice small{color:var(--muted)}.hidden{display:none!important}.status{margin-top:12px;color:var(--muted);font-size:13px;white-space:pre-wrap}
+audio{width:100%;margin-top:12px}.danger{color:var(--danger)}.good{color:var(--good)}.tabs button{padding:9px 13px}
 @media(max-width:760px){.grid{grid-template-columns:1fr}main{padding:12px}textarea{height:220px}}
+
+
+.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.theme-option{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:13px;background:var(--input);border:1px solid var(--border);border-radius:14px;color:var(--text);min-width:0}
+.theme-option.selected{border:2px solid var(--accent);background:var(--surface2);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 15%,transparent)}
+.theme-option strong{font-size:14px}
+.theme-option small{font-size:12px;color:var(--muted)}
+.theme-swatch{width:100%;height:34px;border-radius:8px;border:1px solid var(--border)}
+.swatch-dark{background:linear-gradient(110deg,#09090b 50%,#7c3aed 50%)}
+.swatch-light{background:linear-gradient(110deg,#fff 50%,#2563eb 50%)}
+.swatch-neon{background:linear-gradient(110deg,#071326 50%,#38bdf8 50%)}
+.swatch-purple{background:linear-gradient(110deg,#28153d 50%,#e879f9 50%)}
+.swatch-emerald{background:linear-gradient(110deg,#10352c 50%,#34d399 50%)}
+.swatch-system{background:linear-gradient(110deg,#111827 50%,#f8fafc 50%)}
+@media(max-width:420px){.theme-grid{gap:9px}.theme-option{padding:10px}}
+
+
+
+
+/* Settings, Voice Lab and History polish */
+#settings .panel,#history .panel,#lab .panel{border-radius:19px;padding:21px;margin-bottom:16px}
+#settings h2,#history h2,#lab h2{font-size:19px;margin:0 0 12px;letter-spacing:-.35px}
+#settings .field,#lab .field{margin:15px 0}
+#settings input,#lab input,#lab select{min-height:44px;border-radius:11px}
+#settings .panel>button,#lab button,#history button{border-radius:11px}
+#historyList,#downloadHistoryList{line-height:1.8;overflow-wrap:anywhere}
+#historyList .status,#downloadHistoryList .status{padding:12px;margin:9px 0;border:1px solid var(--border);border-radius:12px;background:var(--surface2)}
+#themeStatus{padding:10px 12px;border-radius:10px;background:var(--surface2)}
+@media(max-width:480px){
+ #settings .panel,#history .panel,#lab .panel{padding:15px}
+}
+/* Professional header and navigation */
+.top{display:flex;align-items:center;gap:12px;border:1px solid var(--border);border-radius:18px;padding:17px 19px;background:var(--surface);box-shadow:var(--shadow)}
+.top h1{font-size:25px;font-weight:850;letter-spacing:-.8px}
+.top .muted{margin-top:5px;line-height:1.5}
+.top .pill{white-space:nowrap}
+nav.tabs{display:flex;gap:8px;padding:7px;border:1px solid var(--border);border-radius:15px;background:var(--surface);box-shadow:var(--shadow)}
+nav.tabs button{flex:1;border-radius:10px;padding:11px 8px;font-size:13px}
+nav.tabs button.active{box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 25%,transparent)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+@media(max-width:480px){
+ .top{align-items:flex-start;padding:14px}
+ .top h1{font-size:20px}
+ .top .pill{font-size:10px;padding:6px 8px}
+ nav.tabs{gap:5px;padding:5px}
+ nav.tabs button{font-size:12px;padding:10px 3px}
+}
+/* Voice settings polish */
+#studio .grid>.panel:nth-child(2){padding:22px;border-radius:20px}
+#studio .grid>.panel:nth-child(2)>strong{display:block;font-size:18px;margin-bottom:14px}
+#studio .grid>.panel:nth-child(2) .field{padding:12px;margin:10px 0;border:1px solid var(--border);border-radius:12px;background:var(--surface2)}
+#studio .grid>.panel:nth-child(2) .field label{font-weight:650;font-size:13px}
+#studio .grid>.panel:nth-child(2) select{margin-top:8px;min-height:44px}
+#studio .grid>.panel:nth-child(2) input[type=range]{margin-top:12px;cursor:pointer}
+#studio .grid>.panel:nth-child(2) .range{height:7px}
+#studio .grid>.panel:nth-child(2) .range::-webkit-slider-thumb{cursor:pointer}
+#onlineVoiceControls{margin-top:8px}
+#language{font-weight:600}
+/* Dashboard and audio player polish */
+#studio>.grid{align-items:start}
+#studio .grid>.panel{border-radius:20px}
+#studio .grid>.panel:first-child{padding:22px}
+#script{min-height:270px;border-radius:14px;padding:16px;font-size:15px;resize:vertical}
+#studio .grid>.panel:first-child>.row:first-child{margin-bottom:12px}
+.audio-card{margin-top:20px;padding:17px;border:1px solid var(--border);border-radius:16px;background:var(--surface2)}
+.audio-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.audio-heading h3{margin:5px 0 12px;font-size:19px}
+.section-kicker{font-size:10px;letter-spacing:1.5px;font-weight:800;color:var(--accent)}
+.audio-indicator{font-size:10px;font-weight:800;letter-spacing:1px;color:var(--good)}
+.audio-display{display:flex;align-items:center;gap:13px;padding:15px;border-radius:13px;background:var(--surface);border:1px solid var(--border)}
+.audio-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--accent);color:var(--accentText);font-size:25px}
+.audio-actions{display:flex;gap:10px;margin-top:14px}
+.audio-actions button{min-width:0}
+#status{padding:4px 0}
+#player{margin:12px 0}
+@media(max-width:760px){
+ #studio>.grid{grid-template-columns:1fr}
+ #script{min-height:230px}
+ .audio-actions{flex-direction:column}
+ .audio-actions button{width:100%}
+}
+/* AI Voice Studio - Theme System */
+:root{
+ --bg:#09090b;--surface:#18181b;--surface2:#202027;
+ --text:#f4f4f5;--muted:#a1a1aa;--border:#303036;
+ --input:#09090b;--accent:#a78bfa;--accentText:#ffffff;
+ --good:#86efac;--danger:#fca5a5;--shadow:0 12px 32px rgba(0,0,0,.22);
+ color-scheme:dark;
+}
+body{background:var(--bg);color:var(--text);transition:background .25s,color .25s}
+body[data-theme="light"]{--bg:#f1f5f9;--surface:#ffffff;--surface2:#eaf0f8;--text:#172033;--muted:#64748b;--border:#dbe3ee;--input:#f8fafc;--accent:#2563eb;--accentText:#ffffff;--good:#15803d;--danger:#dc2626;--shadow:0 12px 30px rgba(15,23,42,.07);color-scheme:light}
+body[data-theme="neon"]{--bg:#071326;--surface:#10213d;--surface2:#172d50;--text:#eff6ff;--muted:#9bb5d6;--border:#24466f;--input:#091a32;--accent:#38bdf8;--accentText:#041525;--good:#6ee7b7;--danger:#fda4af}
+body[data-theme="purple"]{--bg:#160d25;--surface:#28153d;--surface2:#35204c;--text:#faf5ff;--muted:#c4acd8;--border:#56376e;--input:#1d1030;--accent:#e879f9;--accentText:#250d2c;--good:#86efac;--danger:#fda4af}
+body[data-theme="emerald"]{--bg:#071c18;--surface:#10352c;--surface2:#174438;--text:#ecfdf5;--muted:#a7cfc0;--border:#286052;--input:#09271f;--accent:#34d399;--accentText:#05251c;--good:#86efac;--danger:#fda4af}
+main{max-width:1180px;padding:22px}
+.top{padding:18px 20px;border:1px solid var(--border);border-radius:18px;background:var(--surface);box-shadow:var(--shadow)}
+h1{font-size:26px;letter-spacing:-.7px}
+h2{letter-spacing:-.35px}
+.pill{background:var(--surface2);border:1px solid var(--border);color:var(--accent);font-weight:800;letter-spacing:1px}
+nav{gap:9px;margin:18px 0}
+button{background:var(--surface2);color:var(--text);border:1px solid var(--border);font-weight:600;transition:transform .15s,background .2s}
+button:active{transform:scale(.97)}
+button.primary,button.active{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;box-shadow:var(--shadow)}
+.grid{gap:18px}
+.field label{color:var(--muted)}
+textarea,input,select{background:var(--input);color:var(--text);border:1px solid var(--border);outline:none}
+textarea:focus,input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+textarea{min-height:220px;line-height:1.65}
+.range{accent-color:var(--accent)}
+.voice{background:var(--input);border-color:var(--border)}
+.voice small,.muted{color:var(--muted)}
+.status{color:var(--muted)}
+.good{color:var(--good)}.danger{color:var(--danger)}
+audio{accent-color:var(--accent)}
+hr{border-color:var(--border)!important}
+#studio>.field.panel{margin-bottom:18px}
+#studio>.field.panel select{margin-top:10px}
+#studio .grid>.panel{min-width:0}
+#generateBtn{flex:1;min-height:48px}
+#downloadBtn{min-height:48px}
+@media(max-width:760px){
+ main{padding:12px}
+ .top{padding:15px}
+ h1{font-size:21px}
+ .panel{padding:16px}
+ nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ nav button{padding:10px 5px;font-size:13px}
+ textarea{height:230px}
+}
+
 </style>
 </head>
 <body><main>
@@ -36,7 +167,7 @@ audio{width:100%;margin-top:12px}.danger{color:#fca5a5}.good{color:#86efac}.tabs
 <div class="row"><strong>Script</strong><span id="wc" class="muted" style="text-align:right">0 words</span></div>
 <div class="field"><textarea id="script" placeholder="अपनी Hindi या English script यहां paste करें..."></textarea></div>
 <div class="muted">Long scripts are split into smaller API requests. Usage depends on your ElevenLabs plan.</div>
-<div class="field" style="background:#09090b;border:1px solid #3f3f46;border-radius:10px;padding:12px">
+<div class="field" style="background:var(--input);border:1px solid var(--border);border-radius:10px;padding:12px">
   <div class="row">
     <strong id="charCount">0 characters</strong>
     <strong id="estimate">Estimated credits: 0</strong>
@@ -45,9 +176,13 @@ audio{width:100%;margin-top:12px}.danger{color:#fca5a5}.good{color:#86efac}.tabs
   <div class="muted">Estimates are approximate, not a guaranteed live credit balance.</div>
 </div>
 <div class="row" style="margin-top:12px"><button onclick="sample()">Load Hindi sample</button><button onclick="clearScript()">Clear</button></div>
-<hr style="border-color:#303036;margin:18px 0">
-<strong>Audio Player</strong><div class="status" id="status">Ready</div><audio id="player" controls class="hidden"></audio>
-<div class="row"><button class="primary" onclick="generate()">Generate Audio</button><button id="downloadBtn" onclick="downloadAudio()">Download WAV</button></div>
+<section class="audio-card">
+<div class="audio-heading"><div><span class="section-kicker">YOUR AUDIO</span><h3>Audio Player</h3></div><span class="audio-indicator">● READY</span></div>
+<div class="audio-display"><div class="audio-icon">♫</div><div><strong>Nirala Voice Studio</strong><div class="muted">Your generated voice will appear here</div></div></div>
+<div class="status" id="status">Ready</div>
+<audio id="player" controls class="hidden"></audio>
+<div class="audio-actions"><button id="generateBtn" class="primary" onclick="generate()">Generate Audio</button><button id="downloadBtn" onclick="downloadAudio()">Download WAV</button></div>
+</section>
 </div>
 <div class="panel">
 <strong>Voice Settings</strong>
@@ -78,7 +213,21 @@ audio{width:100%;margin-top:12px}.danger{color:#fca5a5}.good{color:#86efac}.tabs
 <div id="downloadHistoryList" class="status">No downloads yet.</div>
 </div>
 </section>
-<section id="settings" class="hidden"><div class="panel"><h2>Connection Settings</h2>
+<section id="settings" class="hidden">
+<div class="panel">
+<h2>Appearance & Themes</h2>
+<p class="muted">Choose your preferred look. Changes apply instantly and remain saved.</p>
+<div class="theme-grid">
+<button type="button" class="theme-option" data-theme-choice="dark" onclick="setTheme('dark')"><span class="theme-swatch swatch-dark"></span><strong>Midnight Dark</strong><small>Black + Purple</small></button>
+<button type="button" class="theme-option" data-theme-choice="light" onclick="setTheme('light')"><span class="theme-swatch swatch-light"></span><strong>Clean Light</strong><small>White + Blue</small></button>
+<button type="button" class="theme-option" data-theme-choice="neon" onclick="setTheme('neon')"><span class="theme-swatch swatch-neon"></span><strong>Neon Blue</strong><small>Navy + Electric Blue</small></button>
+<button type="button" class="theme-option" data-theme-choice="purple" onclick="setTheme('purple')"><span class="theme-swatch swatch-purple"></span><strong>Royal Purple</strong><small>Purple + Pink</small></button>
+<button type="button" class="theme-option" data-theme-choice="emerald" onclick="setTheme('emerald')"><span class="theme-swatch swatch-emerald"></span><strong>Emerald Green</strong><small>Green + Mint</small></button>
+<button type="button" class="theme-option" data-theme-choice="system" onclick="setTheme('system')"><span class="theme-swatch swatch-system"></span><strong>System Default</strong><small>Follow phone setting</small></button>
+</div>
+<div id="themeStatus" class="status" aria-live="polite">Current theme: Midnight Dark</div>
+</div>
+<div class="panel" style="margin-top:16px"><h2>Connection Settings</h2>
 <p class="muted">Enter your deployed backend URL. Do not put your ElevenLabs API key in this app.</p>
 <div class="field"><label>Backend URL</label><input id="apiBase" placeholder="https://your-service.onrender.com"></div>
 <button class="primary" onclick="saveApi()">Save & Test Connection</button><div id="connection" class="status"></div>
@@ -193,6 +342,9 @@ window.onTtsReady=function(ready){
 };
 
 window.onOfflineTtsResult=function(success,fileUrl,fileName,error){
+ const generateBtn=$('generateBtn');
+ generateBtn.disabled=false;
+ generateBtn.textContent='Generate Audio';
  if(!success){
   status(error||'Offline speech generation failed');
   return;
@@ -224,8 +376,11 @@ function clearGeneratedAudio(){
  offlineGeneratedFileName=null;
 }
 async function generate(){
- let text=$('script').value.trim();
+ const text=$('script').value.trim();
  if(!text)return status('पहले script लिखें या paste करें।');
+
+ const generateBtn=$('generateBtn');
+ if(generateBtn.disabled)return;
 
  if($('engineMode').value==='offline'){
   if(!window.AndroidTTS)return status('Android Offline TTS bridge उपलब्ध नहीं है।');
@@ -236,17 +391,24 @@ async function generate(){
   if(language==='all')
    language=/[\u0900-\u097F]/.test(text)?'hi':'en';
 
+  generateBtn.disabled=true;
+  generateBtn.textContent='Generating...';
   clearGeneratedAudio();
   status('Generating free Offline WAV...');
   try{
    let result=AndroidTTS.synthesize(
     text,language,+$('speed').value,+$('pitch').value
    );
-   if(result && result.startsWith('ERROR:'))
+   if(result && result.startsWith('ERROR:')){
+    generateBtn.disabled=false;
+    generateBtn.textContent='Generate Audio';
     status(result);
-   else
+   }else{
     status('Offline WAV generation started. Please wait...');
+   }
   }catch(e){
+   generateBtn.disabled=false;
+   generateBtn.textContent='Generate Audio';
    status('Offline TTS error: '+e.message);
   }
   return;
@@ -262,6 +424,8 @@ async function generate(){
   if(!confirm('Your text may exceed the remaining subscription character allowance. Continue anyway?'))return;
  }
 
+ generateBtn.disabled=true;
+ generateBtn.textContent='Generating...';
  clearGeneratedAudio();
  status('Generating real ElevenLabs audio...');
  try{
@@ -301,8 +465,12 @@ async function generate(){
  }catch(e){
   status('Error: '+e.message);
   refreshUsage();
+ }finally{
+  generateBtn.disabled=false;
+  generateBtn.textContent='Generate Audio';
  }
 }
+
 function makeFileName(extension='mp3'){
  const raw=$('script').value.trim().split('\n')[0].split(/[.!?।]/)[0];
  let title=raw.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,32);
@@ -413,5 +581,59 @@ function renderHistory(){
  $('historyList').innerHTML=historyItems.length?historyItems.map(h=>`${h.date} • ${h.words} words • ${h.voice}`).join('\\n'):'No generations yet.';
  renderDownloadHistory();
 }
+
+const THEME_KEY='nirala_theme';
+
+function applyTheme(theme){
+ const selected=theme==='system'
+  ? (window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')
+  : theme;
+
+ document.body.dataset.theme=selected;
+
+ document.querySelectorAll('[data-theme-choice]').forEach(btn=>{
+  const active=btn.dataset.themeChoice===theme;
+  btn.classList.toggle('selected',active);
+  btn.setAttribute('aria-pressed',String(active));
+ });
+
+ const names={
+  dark:'Midnight Dark',
+  light:'Clean Light',
+  neon:'Neon Blue',
+  purple:'Royal Purple',
+  emerald:'Emerald Green',
+  system:'System Default'
+ };
+
+ const statusBox=$('themeStatus');
+ if(statusBox) statusBox.textContent='Current theme: '+names[theme];
+}
+
+function setTheme(theme){
+ const allowed=['dark','light','neon','purple','emerald','system'];
+ if(!allowed.includes(theme))return;
+ localStorage.setItem(THEME_KEY,theme);
+ applyTheme(theme);
+}
+
+let savedTheme=localStorage.getItem(THEME_KEY)||'system';
+if(!['dark','light','neon','purple','emerald','system'].includes(savedTheme)){
+ savedTheme='system';
+}
+applyTheme(savedTheme);
+
+const systemTheme=window.matchMedia('(prefers-color-scheme: light)');
+const updateSystemTheme=()=>{
+ if((localStorage.getItem(THEME_KEY)||'system')==='system'){
+  applyTheme('system');
+ }
+};
+if(systemTheme.addEventListener){
+ systemTheme.addEventListener('change',updateSystemTheme);
+}else if(systemTheme.addListener){
+ systemTheme.addListener(updateSystemTheme);
+}
+
 $('apiBase').value=apiBase;changeEngineMode();
 </script></body></html>

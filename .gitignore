@@ -15,3 +15,12 @@ MainActivity_before_offline.kt
 index_before_offline.html
 MainActivity_before_wav.kt
 index_before_offline_integration.html
+MainActivity_before_chunking.kt
+MainActivity_before_streaming.kt
+index_before_theme_redesign.html
+index_before_dashboard_polish.html
+
+# Gradle generated files
+.gradle/
+build/
+**/build/
